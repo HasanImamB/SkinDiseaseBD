@@ -111,6 +111,21 @@ def class_weights(frame: pd.DataFrame) -> torch.Tensor:
     return torch.as_tensor(weights, dtype=torch.float32)
 
 
+def create_model(args):
+    kwargs = {
+        "pretrained": not args.no_pretrained,
+        "num_classes": len(CLASSES),
+        "img_size": args.image_size,
+    }
+    try:
+        return timm.create_model(args.model, **kwargs)
+    except TypeError as exc:
+        if "img_size" not in str(exc):
+            raise
+        kwargs.pop("img_size")
+        return timm.create_model(args.model, **kwargs)
+
+
 def train_one_epoch(model, loader, criterion, optimiser, device, scaler, amp):
     model.train()
     total_loss = 0.0
@@ -246,12 +261,7 @@ def run_one(args, fold: int, repeat: int, seed: int) -> dict:
         pin_memory=args.device.type == "cuda",
     )
 
-    model = timm.create_model(
-        args.model,
-        pretrained=not args.no_pretrained,
-        num_classes=len(CLASSES),
-        img_size=args.image_size,
-    ).to(args.device)
+    model = create_model(args).to(args.device)
     loss_weights = class_weights(train_frame).to(args.device) if args.class_weighted_loss else None
     criterion = nn.CrossEntropyLoss(
         weight=loss_weights, label_smoothing=args.label_smoothing
