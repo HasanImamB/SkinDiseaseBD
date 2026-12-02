@@ -42,6 +42,27 @@ BOOTSTRAP_EXTRA = ("weighted_f1", "mcc")
 PATTERN = re.compile(r"fold(\d+)_rep(\d+)(?:_seed(\d+))?_test\.csv$")
 
 
+def infer_run_metadata(run_name: str) -> dict:
+    """Best-effort model label and input size parsed from a run name."""
+    match = re.match(r"^(?P<model>.+)_(?P<size>\d+)(?:_|$)", run_name)
+    if match is None:
+        return {}
+    return {
+        "model_label": match.group("model"),
+        "image_size": int(match.group("size")),
+        "source": "run_name",
+    }
+
+
+def load_run_configs(out_dir: Path, run_name: str) -> dict:
+    """Collect per-fold training configs when the result JSONs are available."""
+    configs = {}
+    for path in sorted(out_dir.glob(f"finetuned_{run_name}_fold*_rep*_seed*.json")):
+        tag = path.stem.replace(f"finetuned_{run_name}_", "")
+        configs[tag] = json.loads(path.read_text()).get("config", {})
+    return configs
+
+
 def prob_columns(frame: pd.DataFrame) -> np.ndarray:
     return frame[[f"prob_{cls}" for cls in CLASSES]].to_numpy(dtype=float)
 
@@ -186,6 +207,43 @@ def main() -> None:
     per_fold = sorted(
         per_fold, key=lambda row: (row["repeat"], row["fold"], row["seed"] or 0)
     )
+    seeds_present = sorted({row["seed"] for row in per_fold if row["seed"] is not None})
+    per_seed_pooled = {}
+    for seed in seeds_present:
+        if "seed" in combined.columns:
+            subset = combined[combined["seed"] == seed]
+        else:
+            subset = combined
+        if subset.empty:
+            continue
+        seed_pooled = pooled_predictions(subset)
+        metrics = clinical_metrics(
+            seed_pooled["y_true"], seed_pooled["y_pred"], prob_columns(seed_pooled)
+        )
+        per_seed_pooled[str(seed)] = {
+            "n": int(len(seed_pooled)),
+            "accuracy": metrics["accuracy"],
+            "balanced_accuracy": metrics["balanced_accuracy"],
+            "macro_f1": metrics["macro_f1"],
+            "weighted_f1": metrics["weighted_f1"],
+            "mcc": metrics["mcc"],
+            "macro_auroc": metrics["macro_auroc"],
+        }
+    pooling = {
+        "method": "mean_probability_per_filepath",
+        "unit": "raw_image",
+        "n_unique_images": int(len(pooled)),
+        "n_predictions": int(len(combined)),
+        "n_predictions_per_image": float(len(combined) / max(len(pooled), 1)),
+        "folds": sorted({row["fold"] for row in per_fold}),
+        "repeats": sorted({row["repeat"] for row in per_fold}),
+        "seeds": seeds_present,
+        "note": (
+            "Pooled OOF averages predicted probabilities across every fold, repeat and seed "
+            "for each raw image, so it is a test-time ensemble and is higher than a single run. "
+            "Report per_fold.mean and per_seed_pooled for single-model performance."
+        ),
+    }
     fold_summary = {}
     for metric in METRICS:
         present = [row[metric] for row in per_fold if row[metric] is not None]
@@ -239,14 +297,18 @@ def main() -> None:
     payload = {
         "config": {
             "run_name": args.run_name,
+            "inferred": infer_run_metadata(args.run_name),
+            "per_run": load_run_configs(args.out, args.run_name),
             "prediction_files": [path.name for path in files],
-            "seeds": sorted({row["seed"] for row in per_fold if row["seed"] is not None}),
+            "seeds": seeds_present,
             "n_boot": args.n_boot,
             "n_perm": args.n_perm,
             "seed": args.seed,
             "classes": list(CLASSES),
         },
+        "pooling": pooling,
         "pooled": pooled_metrics,
+        "per_seed_pooled": per_seed_pooled,
         "bootstrap": bootstrap_metrics,
         "bootstrap_clinical": extra_bootstrap,
         "per_fold": per_fold,
@@ -271,6 +333,8 @@ def main() -> None:
         f"per-fold macro-F1 mean={fold_summary['macro_f1']['mean']:.4f} "
         f"sd={fold_summary['macro_f1']['sd']:.4f}"
     )
+    for seed, metrics in per_seed_pooled.items():
+        print(f"seed {seed} pooled macro-F1={metrics['macro_f1']:.4f}")
     print(f"wrote {summary_path} and {oof_path}")
 
 

@@ -349,3 +349,36 @@ The 128 px pilot has weighted F1 0.726, MCC 0.581 and macro AUROC 0.834.
 
 Updated README, the roadmap task list, TODO_AI_Agent.md, `docs/finetuned_baseline.md` and
 `Proposal/ALL contain` so the methods, reported numbers and generated artifacts agree.
+
+## 2026-12-02 — 224 px model zoo, 3-seed extension and review fixes
+
+Completed a 9-model fine-tuned benchmark on the P-disjoint splits (native input sizes, class
+balanced, seed 42, 5 folds x 3 repeats): Swin-T, ConvNeXt-T, DenseNet-121, MobileNetV3,
+EfficientNet-B0/B3, ResNet-50, ViT-B/16 and DINOv2-S/14. Top three (Swin-T, ConvNeXt-T,
+DenseNet-121) were extended to seeds 42-44.
+
+Results:
+- Seed 42 pooled macro-F1: Swin-T 0.736, ConvNeXt-T 0.728, DenseNet-121 0.719,
+  MobileNetV3 0.675, EfficientNet-B3 0.626, ResNet-50 0.611, ViT-B/16 0.582,
+  EfficientNet-B0 0.570, DINOv2-S/14 0.208.
+- Seeds 42-44 pooled macro-F1: DenseNet-121 0.737, Swin-T 0.724, ConvNeXt-T 0.707.
+  Per-seed scores span 0.681-0.736, so the seed-42 ranking (Swin > ConvNeXt > DenseNet)
+  did not survive; DenseNet-121 is the most seed-stable.
+- DINOv2-S/14 at 518 px is anomalous: 0.44 below its own frozen linear probe (p<0.001),
+  predicting Eczema for most images. Excluded from comparisons pending a config fix.
+
+Review fixes:
+- `scripts/summarize_finetuned.py` now records `pooling` (method, images per prediction),
+  `per_seed_pooled` metrics, and `config.inferred`/`config.per_run` training metadata, and
+  prints per-seed macro-F1. Existing zoo summaries were enriched with these fields.
+- Fixed the training loop in `notebooks/cloud_top3_benchmark.ipynb` (the `subprocess.run`
+  call was dedented out of the model loop) and removed the now-redundant runtime patch of
+  `train.py` from the notebook.
+- Documented the pooled-OOF-as-ensemble caveat in `README.md` and
+  `docs/finetuned_baseline.md` (section 9): headline pooled numbers average probabilities over
+  repeats/seeds and are higher than single-run per-fold means (~0.63).
+
+Caveat recorded for all zoo results: pooled OOF is a test-time ensemble; use per-fold mean and
+`per_seed_pooled` for single-run claims. Scabies recall remains 0.10-0.50 and Dermatitis
+0.15-0.62. Next: investigate DINOv2, run 3 seeds for the remaining six models, then ablations,
+calibration and external validation.

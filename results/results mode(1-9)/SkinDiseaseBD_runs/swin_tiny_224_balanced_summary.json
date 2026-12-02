@@ -62,7 +62,13 @@
       "Scabies",
       "Tinea Ringworm",
       "Vitiligo"
-    ]
+    ],
+    "inferred": {
+      "model_label": "swin_tiny",
+      "image_size": 224,
+      "source": "run_name"
+    },
+    "per_run": {}
   },
   "pooled": {
     "n": 136,
@@ -4135,5 +4141,59 @@
     }
   },
   "pooled_predictions": "/content/SkinDiseaseBD/results/predictions/finetuned_swin_tiny_224_balanced_oof.csv",
-  "confusion_matrix": "/content/SkinDiseaseBD/results/finetuned/swin_tiny_224_balanced_confusion_matrix.csv"
+  "confusion_matrix": "/content/SkinDiseaseBD/results/finetuned/swin_tiny_224_balanced_confusion_matrix.csv",
+  "pooling": {
+    "method": "mean_probability_per_filepath",
+    "unit": "raw_image",
+    "n_unique_images": 136,
+    "n_predictions": 1224,
+    "n_predictions_per_image": 9.0,
+    "folds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "repeats": [
+      0,
+      1,
+      2
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "note": "Pooled OOF averages predicted probabilities across every fold, repeat and seed for each raw image, so it is a test-time ensemble and is higher than a single run. Report per_fold.mean and per_seed_pooled for single-model performance."
+  },
+  "per_seed_pooled": {
+    "42": {
+      "n": 136,
+      "accuracy": 0.8088235294117647,
+      "balanced_accuracy": 0.7034366483776024,
+      "macro_f1": 0.7357822471030018,
+      "weighted_f1": 0.79953194388544,
+      "mcc": 0.6946132215961073,
+      "macro_auroc": 0.8937613507856945
+    },
+    "43": {
+      "n": 136,
+      "accuracy": 0.7941176470588235,
+      "balanced_accuracy": 0.6526099408385663,
+      "macro_f1": 0.6924603174603174,
+      "weighted_f1": 0.7783321661998133,
+      "mcc": 0.6681066073236915,
+      "macro_auroc": 0.8967270682823114
+    },
+    "44": {
+      "n": 136,
+      "accuracy": 0.7794117647058824,
+      "balanced_accuracy": 0.6569781753437871,
+      "macro_f1": 0.6867535570761377,
+      "weighted_f1": 0.7717201266299938,
+      "mcc": 0.6470996846784899,
+      "macro_auroc": 0.9155101420733016
+    }
+  }
 }

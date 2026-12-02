@@ -30,7 +30,13 @@
       "Scabies",
       "Tinea Ringworm",
       "Vitiligo"
-    ]
+    ],
+    "inferred": {
+      "model_label": "resnet50",
+      "image_size": 224,
+      "source": "run_name"
+    },
+    "per_run": {}
   },
   "pooled": {
     "n": 136,
@@ -1523,5 +1529,39 @@
     }
   },
   "pooled_predictions": "/content/SkinDiseaseBD/results/predictions/finetuned_resnet50_224_balanced_oof.csv",
-  "confusion_matrix": "/content/SkinDiseaseBD/results/finetuned/resnet50_224_balanced_confusion_matrix.csv"
+  "confusion_matrix": "/content/SkinDiseaseBD/results/finetuned/resnet50_224_balanced_confusion_matrix.csv",
+  "pooling": {
+    "method": "mean_probability_per_filepath",
+    "unit": "raw_image",
+    "n_unique_images": 136,
+    "n_predictions": 408,
+    "n_predictions_per_image": 3.0,
+    "folds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "repeats": [
+      0,
+      1,
+      2
+    ],
+    "seeds": [
+      42
+    ],
+    "note": "Pooled OOF averages predicted probabilities across every fold, repeat and seed for each raw image, so it is a test-time ensemble and is higher than a single run. Report per_fold.mean and per_seed_pooled for single-model performance."
+  },
+  "per_seed_pooled": {
+    "42": {
+      "n": 136,
+      "accuracy": 0.7573529411764706,
+      "balanced_accuracy": 0.5778378164112695,
+      "macro_f1": 0.6111077328468634,
+      "weighted_f1": 0.7315891802144998,
+      "mcc": 0.6045852538024507,
+      "macro_auroc": 0.8381112490698591
+    }
+  }
 }

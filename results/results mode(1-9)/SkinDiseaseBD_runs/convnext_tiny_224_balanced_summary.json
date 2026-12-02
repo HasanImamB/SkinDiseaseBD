@@ -62,7 +62,13 @@
       "Scabies",
       "Tinea Ringworm",
       "Vitiligo"
-    ]
+    ],
+    "inferred": {
+      "model_label": "convnext_tiny",
+      "image_size": 224,
+      "source": "run_name"
+    },
+    "per_run": {}
   },
   "pooled": {
     "n": 136,
@@ -4135,5 +4141,59 @@
     }
   },
   "pooled_predictions": "/content/SkinDiseaseBD/results/predictions/finetuned_convnext_tiny_224_balanced_oof.csv",
-  "confusion_matrix": "/content/SkinDiseaseBD/results/finetuned/convnext_tiny_224_balanced_confusion_matrix.csv"
+  "confusion_matrix": "/content/SkinDiseaseBD/results/finetuned/convnext_tiny_224_balanced_confusion_matrix.csv",
+  "pooling": {
+    "method": "mean_probability_per_filepath",
+    "unit": "raw_image",
+    "n_unique_images": 136,
+    "n_predictions": 1224,
+    "n_predictions_per_image": 9.0,
+    "folds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "repeats": [
+      0,
+      1,
+      2
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "note": "Pooled OOF averages predicted probabilities across every fold, repeat and seed for each raw image, so it is a test-time ensemble and is higher than a single run. Report per_fold.mean and per_seed_pooled for single-model performance."
+  },
+  "per_seed_pooled": {
+    "42": {
+      "n": 136,
+      "accuracy": 0.8161764705882353,
+      "balanced_accuracy": 0.6778052462417129,
+      "macro_f1": 0.7280925674039016,
+      "weighted_f1": 0.7995590893198288,
+      "mcc": 0.707562670896242,
+      "macro_auroc": 0.8801293926723419
+    },
+    "43": {
+      "n": 136,
+      "accuracy": 0.7794117647058824,
+      "balanced_accuracy": 0.6401764602898282,
+      "macro_f1": 0.6903350970017637,
+      "weighted_f1": 0.7653970847598299,
+      "mcc": 0.6424261519636915,
+      "macro_auroc": 0.8787812499876558
+    },
+    "44": {
+      "n": 136,
+      "accuracy": 0.8014705882352942,
+      "balanced_accuracy": 0.6741439760051003,
+      "macro_f1": 0.72414653784219,
+      "weighted_f1": 0.7899175310220707,
+      "mcc": 0.6803907229488831,
+      "macro_auroc": 0.8772008773511064
+    }
+  }
 }

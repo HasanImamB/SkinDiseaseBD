@@ -15,9 +15,11 @@ performance, and defines source-image-disjoint protocols for honest evaluation.
 - **Phase 3 — leakage quantification:** frozen-feature result, 25–36 macro-F1 point paired
   inflation across all 5 folds x 3 repeats (`docs/leakage_analysis.md`); shortcut analysis
   complete; preliminary fine-tuned baseline run (`docs/finetuned_baseline.md`).
-- **Phase 4 — benchmark:** training pipeline in place; 128 px single-repeat pilot gives pooled
-  macro-F1 0.60, and the complete 160 px class-balanced 5-fold x 3-repeat reference reaches 0.68.
-  Current frontier: additional seeds, then the CNN/ViT model zoo and ablations.
+- **Phase 4 — benchmark:** training pipeline in place; the 160 px class-balanced 5-fold x 3-repeat
+  ResNet-50 reference reaches pooled macro-F1 0.68. A 9-model zoo (224–518 px, seed 42) is
+  complete, and the top three were extended to seeds 42–44 (`docs/finetuned_baseline.md` §9).
+  DINOv2-S/14 fine-tuning is anomalously weak and under investigation. Next: ablations,
+  calibration and external validation.
 
 ## Data
 
@@ -86,13 +88,21 @@ python scripts/summarize_finetuned.py --run-name resnet50_160_balanced
   confusion, not proof of mislabelling. The shortlist awaits clinician review.
 - The 128 px fine-tuned ResNet-50 pilot reaches pooled macro-F1 **0.60 [0.48, 0.70]**. The stronger
   160 px class-balanced, 5-fold x 3-repeat reference reaches **0.68 [0.55, 0.80]**, statistically
-  clear only against the weakest frozen probe, with Scabies recall still 0.20. This is a
-  single-architecture pilot, not the final benchmark.
+  clear only against the weakest frozen probe, with Scabies recall still 0.20.
+- In the 224 px model zoo, DenseNet-121, Swin-T and ConvNeXt-T lead. Across seeds 42–44 their
+  pooled macro-F1 is **0.74 / 0.72 / 0.71**; seed-42-only values were 0.72 / 0.74 / 0.73, so the
+  single-seed ranking was optimistic. Per-seed pooled scores span 0.68–0.74 and per-fold means are
+  about 0.63–0.64: pooled OOF averages probabilities over repeats and seeds, i.e. a test-time
+  ensemble, not a single-run score. The top models beat the ResNet-50 frozen probes (p<0.05) but
+  not DINOv2-linear (p≈0.09). DINOv2-S/14 fine-tuning collapsed to 0.21 and is excluded pending a
+  configuration fix.
 
 ## Running on Colab / Kaggle (free GPU)
 
-Use `notebooks/cloud_224_benchmark.ipynb`. Push `main` first so the cloud clone contains the
-latest code, then open the notebook in Colab or Kaggle, select a GPU runtime and run all cells.
+Use `notebooks/cloud_224_benchmark.ipynb` for the ResNet-50 reference, or
+`notebooks/cloud_top3_benchmark.ipynb` for the 3-seed Swin-T / ConvNeXt-T / DenseNet-121 runs.
+Push `main` first so the cloud clone contains the latest code, then open the notebook in Colab or
+Kaggle, select a GPU runtime and run all cells.
 The notebook installs `requirements_cloud.txt` (the pinned `requirements.txt` is CPU-only), finds
 the dataset under Google Drive or `/kaggle/input`, links it to `data/dataset`, trains ResNet-50 at
 224 px with `--amp --class-balanced --resume`, pools predictions and copies outputs to persistent

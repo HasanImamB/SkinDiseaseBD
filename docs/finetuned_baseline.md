@@ -160,3 +160,53 @@ Files: `results/finetuned/resnet50_160_balanced_summary.json`,
 `results/finetuned/finetuned_resnet50_160_balanced_*_seed42.json`,
 `results/predictions/finetuned_resnet50_160_balanced_oof.csv`,
 `results/label_audit_finetuned.{json,csv}`.
+
+## 9. 224 px model zoo (2026-12-02)
+
+Nine ImageNet-pretrained backbones were fine-tuned on the P-disjoint splits at their native input
+size with class-balanced sampling, max 12 epochs, early stopping patience 3, seed 42 (same
+schedule as the 160 px reference). Results below are pooled out-of-fold over the 136 labelled raw
+test images (5 folds x 3 repeats).
+
+| Model | Input | Pooled macro-F1 | Balanced acc. | MCC | Macro AUROC |
+|---|---:|---:|---:|---:|---:|
+| Swin-T | 224 | 0.736 | 0.703 | 0.695 | 0.894 |
+| ConvNeXt-T | 224 | 0.728 | 0.678 | 0.708 | 0.880 |
+| DenseNet-121 | 224 | 0.719 | 0.680 | 0.669 | 0.910 |
+| MobileNetV3 | 224 | 0.675 | 0.657 | 0.638 | 0.874 |
+| EfficientNet-B3 | 288 | 0.626 | 0.605 | 0.562 | 0.863 |
+| ResNet-50 | 224 | 0.611 | 0.578 | 0.605 | 0.838 |
+| ViT-B/16 | 224 | 0.582 | 0.573 | 0.530 | 0.825 |
+| EfficientNet-B0 | 224 | 0.570 | 0.567 | 0.513 | 0.827 |
+| DINOv2-S/14 | 518 | 0.208 | 0.205 | 0.054 | 0.572 |
+
+The top three were extended to seeds 43 and 44 (5 folds x 3 repeats x 3 seeds). Pooled
+macro-F1 across all seeds, per seed, and the per-fold mean that reflects a single run:
+
+| Model | All seeds | seed 42 | seed 43 | seed 44 | Per-fold mean +/- SD |
+|---|---:|---:|---:|---:|---:|
+| DenseNet-121 | **0.737** | 0.719 | 0.681 | 0.711 | 0.638 +/- 0.110 |
+| Swin-T | 0.724 | 0.736 | 0.692 | 0.687 | 0.626 +/- 0.130 |
+| ConvNeXt-T | 0.707 | 0.728 | 0.690 | 0.724 | 0.641 +/- 0.122 |
+
+Interpretation and caveats:
+
+- **Pooled OOF is a test-time ensemble.** `summarize_finetuned.py` averages predicted
+  probabilities per raw image over every fold, repeat and seed. Pooled scores are therefore
+  higher than a single run; the per-fold means (~0.63) and the `per_seed_pooled` block in each
+  summary are the single-run numbers. The paired frozen-probe `comparisons` compare the ensemble
+  to a single frozen probe, so they overstate the fine-tuning advantage; use per-seed scores for a
+  like-for-like comparison.
+- **Seed-42 ranking was optimistic.** ConvNeXt-T (0.728 -> 0.707) and Swin-T (0.736 -> 0.724)
+  fall when seeds 43-44 are added, while DenseNet-121 rises (0.719 -> 0.737). DenseNet-121 is the
+  most seed-stable top model.
+- **DINOv2-S/14 is broken, not merely weak.** At 0.208 pooled macro-F1 it is 0.44 below its own
+  frozen linear probe (p<0.001) and collapses to predicting Eczema. Treat this as a training or
+  preprocessing fault (learning rate, resolution, or position embeddings) rather than a capacity
+  result; it is excluded from comparisons pending a configuration fix.
+- **Minority classes remain unsolved.** Scabies recall is 0.10-0.50 and Dermatitis 0.15-0.62
+  across models, with only 10 and 13 test images respectively, so class-level estimates are wide.
+
+Files: `results/results mode(1-9)/SkinDiseaseBD_run/*_summary.json` (seed 42, nine models) and
+`results/results mode(1-9)/SkinDiseaseBD_runs/*_summary.json` (seeds 42-44, top three). Each
+summary now includes `pooling`, `per_seed_pooled`, and inferred `config.inferred` metadata.
